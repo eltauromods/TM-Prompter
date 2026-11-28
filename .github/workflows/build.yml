@@ -21,9 +21,8 @@ jobs:
           if [ -n "$ZIP_FILE" ]; then
             echo "Descomprimiendo $ZIP_FILE..."
             unzip -q "$ZIP_FILE" -d temp_extract
-            # Si el zip contiene una carpeta raíz única, mover su contenido afuera
             SUBDIR=$(find temp_extract -mindepth 1 -maxdepth 1 -type d)
-            if [ $(echo "$SUBDIR" | wc -l) -eq 1 ]; then
+            if [ "$(echo "$SUBDIR" | wc -l)" -eq 1 ]; then
               cp -rn "$SUBDIR"/. .
             else
               cp -rn temp_extract/. .
@@ -37,8 +36,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Preparar Android SDK y licencias
+        run: |
+          export ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Instalar Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
