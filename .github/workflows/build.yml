@@ -17,18 +17,19 @@ jobs:
 
       - name: Descomprimir proyecto si está en ZIP
         run: |
-          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
-          if [ -n "$ZIP_FILE" ]; then
-            echo "Descomprimiendo $ZIP_FILE..."
-            unzip -q "$ZIP_FILE" -d temp_extract
-            SUBDIR=$(find temp_extract -mindepth 1 -maxdepth 1 -type d)
-            if [ "$(echo "$SUBDIR" | wc -l)" -eq 1 ]; then
-              cp -rn "$SUBDIR"/. .
-            else
+          # Solo si el repositorio trae el proyecto dentro de un .zip (y no hay settings.gradle a la vista)
+          if [ ! -f settings.gradle ] && [ ! -f settings.gradle.kts ]; then
+            ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP_FILE" ]; then
+              echo "Descomprimiendo $ZIP_FILE..."
+              unzip -q "$ZIP_FILE" -d temp_extract
               cp -rn temp_extract/. .
+              SUBDIR=$(find temp_extract -maxdepth 2 -name settings.gradle -printf '%h\n' | head -n 1)
+              if [ -n "$SUBDIR" ] && [ "$SUBDIR" != "temp_extract" ]; then cp -rn "$SUBDIR"/. .; fi
+              rm -rf temp_extract
             fi
-            rm -rf temp_extract
           fi
+          ls -la
 
       - name: Instalar Java 17
         uses: actions/setup-java@v4
@@ -53,7 +54,7 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Dar permisos y compilar APK (debug)
+      - name: Compilar APK (debug, firmado con clave fija)
         run: |
           if [ -f "./gradlew" ]; then
             chmod +x gradlew
@@ -81,6 +82,7 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: TM Prompter build ${{ github.run_number }}
           body: |
-            TM Prompter - diseñado y creado por Tauromods.
+            TM Prompter 2.1 - diseñado y creado por Tauromods.
+            Corregido: los videos (prompter y cámara TM iOS) ahora se guardan como MP4 normal con su duración real y se pueden adelantar; los antiguos se reparan al descargarlos o compartirlos.
             Descarga `TM-Prompter.apk` e instálalo (permite "instalar apps desconocidas").
           files: dist/TM-Prompter.apk
